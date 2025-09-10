@@ -5,12 +5,65 @@ import {
   showToast,
   Toast,
   Icon,
-  showHUD,
+  Form,
+  useNavigation,
 } from '@raycast/api';
 import { useEffect, useState } from 'react';
 import { getConfig, addRootDirectory, removeRootDirectory } from './config';
 
+function AddDirectoryForm() {
+  const { pop } = useNavigation();
+  const [path, setPath] = useState('');
+
+  const handleSubmit = async () => {
+    if (!path.trim()) {
+      showToast({
+        style: Toast.Style.Failure,
+        title: 'Caminho inválido',
+        message: 'Por favor, insira um caminho válido',
+      });
+      return;
+    }
+
+    try {
+      await addRootDirectory(path.trim());
+      showToast({
+        style: Toast.Style.Success,
+        title: 'Pasta adicionada',
+        message: path.trim(),
+      });
+      pop();
+    } catch (error) {
+      showToast({
+        style: Toast.Style.Failure,
+        title: 'Erro ao adicionar pasta',
+        message: error instanceof Error ? error.message : 'Erro desconhecido',
+      });
+    }
+  };
+
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action title="Adicionar Pasta" onAction={handleSubmit} />
+        </ActionPanel>
+      }
+    >
+      <Form.TextField
+        id="path"
+        title="Caminho da Pasta"
+        placeholder="/Users/seu-usuario/Documents/projetos"
+        value={path}
+        onChange={setPath}
+        info="Digite o caminho completo da pasta que contém seus projetos Node.js"
+      />
+    </Form>
+  );
+}
+
 export default function ConfigureCommand() {
+  const { push } = useNavigation();
   const [rootDirectories, setRootDirectories] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,51 +86,8 @@ export default function ConfigureCommand() {
     }
   };
 
-  const addDirectory = async () => {
-    try {
-      const { exec } = await import('child_process');
-
-      const script = `tell application "System Events" to return POSIX path of (choose folder with prompt "Selecione uma pasta raiz para projetos Node.js:")`;
-
-      exec(`osascript -e '${script}'`, (error, stdout) => {
-        if (error) {
-          console.error('AppleScript error:', error);
-          showToast({
-            style: Toast.Style.Failure,
-            title: 'Erro ao selecionar pasta',
-            message: 'Verifique as permissões do Raycast ou tente novamente',
-          });
-          return;
-        }
-
-        const selectedPath = stdout.trim();
-        console.log('Selected path:', selectedPath);
-        
-        if (selectedPath && !rootDirectories.includes(selectedPath)) {
-          addRootDirectory(selectedPath).then(() => {
-            setRootDirectories((prev) => [...prev, selectedPath]);
-            showToast({
-              style: Toast.Style.Success,
-              title: 'Pasta adicionada',
-              message: selectedPath,
-            });
-          });
-        } else if (selectedPath && rootDirectories.includes(selectedPath)) {
-          showToast({
-            style: Toast.Style.Failure,
-            title: 'Pasta já adicionada',
-            message: 'Esta pasta já está na lista',
-          });
-        }
-      });
-    } catch (error) {
-      console.error('Error in addDirectory:', error);
-      showToast({
-        style: Toast.Style.Failure,
-        title: 'Erro ao adicionar pasta',
-        message: error instanceof Error ? error.message : 'Erro desconhecido',
-      });
-    }
+  const addDirectory = () => {
+    push(<AddDirectoryForm />);
   };
 
   const removeDirectory = async (path: string) => {
@@ -137,22 +147,14 @@ export default function ConfigureCommand() {
       <List.Section title="Ações">
         <List.Item
           title="Adicionar Nova Pasta"
-          subtitle="Selecionar uma pasta raiz para projetos Node.js"
+          subtitle="Inserir caminho da pasta manualmente"
           icon={Icon.Plus}
           actions={
             <ActionPanel>
               <Action
-                title="Selecionar Pasta"
+                title="Adicionar Pasta"
                 icon={Icon.Plus}
                 onAction={addDirectory}
-              />
-              <Action
-                title="Abrir Pasta Padrão"
-                icon={Icon.Folder}
-                onAction={async () => {
-                  const { exec } = await import('child_process');
-                  exec('open ~/Documents');
-                }}
               />
             </ActionPanel>
           }
