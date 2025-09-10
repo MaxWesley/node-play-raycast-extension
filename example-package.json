@@ -7,12 +7,12 @@
     "start": "next start",
     "lint": "next lint",
     "test": "jest",
-    "test:watch": "jest --watch"
-  },
-  "raycast": {
-    "dev": "next dev",
-    "build": "next build",
-    "test": "jest",
-    "deploy": "npm run build && npm run start"
+    "test:watch": "jest --watch",
+    "ray:dev": "next dev",
+    "ray:build": "next build",
+    "ray:test": "jest",
+    "ray:deploy": "npm run build && npm run start",
+    "ray:quick-start": "next dev --port 3001",
+    "ray:production": "NODE_ENV=production next build"
   }
 }

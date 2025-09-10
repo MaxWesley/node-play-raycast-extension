@@ -67,8 +67,11 @@ function QuickExecuteCommand() {
     const executeScript = async (script) => {
         try {
             const { exec } = await Promise.resolve().then(() => __importStar(require('child_process')));
-            // Abrir terminal e executar o script
-            const command = `osascript -e 'tell application "Terminal" to do script "cd \\"${script.projectPath}\\" && npm run ${script.scriptName}"'`;
+            // Executar npm run com o nome completo do script (incluindo ray:)
+            const fullScriptName = script.scriptName.startsWith('ray:')
+                ? script.scriptName
+                : `ray:${script.scriptName}`;
+            const command = `osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script "cd \\"${script.projectPath}\\" && npm run ${fullScriptName}"'`;
             exec(command, (error) => {
                 if (error) {
                     console.error('Error opening terminal:', error);

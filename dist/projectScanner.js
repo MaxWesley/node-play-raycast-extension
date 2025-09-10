@@ -70,23 +70,36 @@ async function scanDirectory(dirPath, depth) {
     try {
         const entries = await (0, promises_1.readdir)(dirPath, { withFileTypes: true });
         // Verificar se há package.json no diretório atual primeiro
-        const packageJsonEntry = entries.find(entry => entry.name === 'package.json');
+        const packageJsonEntry = entries.find((entry) => entry.name === 'package.json');
         if (packageJsonEntry) {
             try {
                 const packageJsonPath = (0, path_1.join)(dirPath, packageJsonEntry.name);
                 const packageJsonContent = await (0, promises_1.readFile)(packageJsonPath, 'utf-8');
                 const packageJson = JSON.parse(packageJsonContent);
-                // Buscar scripts no objeto 'raycast' em vez de 'scripts'
-                if (packageJson.raycast && typeof packageJson.raycast === 'object') {
-                    const projectName = packageJson.name ||
-                        dirPath.split('/').pop() ||
-                        'unnamed-project';
-                    projects.push({
-                        name: projectName,
-                        path: dirPath,
-                        scripts: packageJson.raycast,
-                    });
-                    console.log(`Found project: ${projectName} at ${dirPath} with ${Object.keys(packageJson.raycast).length} raycast scripts`);
+                // Buscar scripts que começam com "ray:" no objeto 'scripts'
+                if (packageJson.scripts && typeof packageJson.scripts === 'object') {
+                    const rayScripts = Object.keys(packageJson.scripts).filter((scriptName) => scriptName.startsWith('ray:'));
+                    if (rayScripts.length > 0) {
+                        const projectName = packageJson.name || dirPath.split('/').pop() || 'unnamed-project';
+                        // Criar objeto apenas com scripts que começam com "ray:"
+                        const filteredScripts = {};
+                        rayScripts.forEach((scriptName) => {
+                            filteredScripts[scriptName] = packageJson.scripts[scriptName];
+                        });
+                        let finalProjectName = '';
+                        if (projectName.startsWith('ray:')) {
+                            finalProjectName = projectName.split('ray:')[1];
+                        }
+                        else {
+                            finalProjectName = projectName;
+                        }
+                        projects.push({
+                            name: finalProjectName,
+                            path: dirPath,
+                            scripts: filteredScripts,
+                        });
+                        console.log(`Found project: ${projectName} at ${dirPath} with ${rayScripts.length} ray scripts`);
+                    }
                 }
             }
             catch (error) {
@@ -128,9 +141,13 @@ function flattenProjectsToScripts(projects) {
             typeof scriptCommand === 'string' &&
             scriptCommand.trim().length > 0);
         for (const [scriptName, scriptCommand] of validScripts) {
+            // Remover o prefixo "ray:" do nome do script para exibição
+            const displayName = scriptName.startsWith('ray:')
+                ? scriptName.substring(4) // Remove "ray:" (4 caracteres)
+                : scriptName;
             scripts.push({
                 projectName: project.name,
-                scriptName,
+                scriptName: displayName, // Nome sem o prefixo ray:
                 scriptCommand: scriptCommand,
                 projectPath: project.path,
             });

@@ -64,7 +64,10 @@ export async function scanForProjects(
   return projects;
 }
 
-async function scanDirectory(dirPath: string, depth: number): Promise<NodeProject[]> {
+async function scanDirectory(
+  dirPath: string,
+  depth: number
+): Promise<NodeProject[]> {
   // Limitar profundidade para evitar consumo excessivo de memória
   if (depth > MAX_DEPTH) {
     console.log(`Max depth reached for ${dirPath}`);
@@ -77,27 +80,49 @@ async function scanDirectory(dirPath: string, depth: number): Promise<NodeProjec
     const entries = await readdir(dirPath, { withFileTypes: true });
 
     // Verificar se há package.json no diretório atual primeiro
-    const packageJsonEntry = entries.find(entry => entry.name === 'package.json');
+    const packageJsonEntry = entries.find(
+      (entry) => entry.name === 'package.json'
+    );
     if (packageJsonEntry) {
       try {
         const packageJsonPath = join(dirPath, packageJsonEntry.name);
         const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
         const packageJson = JSON.parse(packageJsonContent);
 
-        // Buscar scripts no objeto 'raycast' em vez de 'scripts'
-        if (packageJson.raycast && typeof packageJson.raycast === 'object') {
-          const projectName =
-            packageJson.name ||
-            dirPath.split('/').pop() ||
-            'unnamed-project';
-          
-          projects.push({
-            name: projectName,
-            path: dirPath,
-            scripts: packageJson.raycast,
-          });
-          
-          console.log(`Found project: ${projectName} at ${dirPath} with ${Object.keys(packageJson.raycast).length} raycast scripts`);
+        // Buscar scripts que começam com "ray:" no objeto 'scripts'
+        if (packageJson.scripts && typeof packageJson.scripts === 'object') {
+          const rayScripts = Object.keys(packageJson.scripts).filter(
+            (scriptName) => scriptName.startsWith('ray:')
+          );
+
+          if (rayScripts.length > 0) {
+            const projectName: string =
+              packageJson.name || dirPath.split('/').pop() || 'unnamed-project';
+
+            // Criar objeto apenas com scripts que começam com "ray:"
+            const filteredScripts: Record<string, string> = {};
+            rayScripts.forEach((scriptName) => {
+              filteredScripts[scriptName] = packageJson.scripts[scriptName];
+            });
+
+            let finalProjectName = '';
+
+            if (projectName.startsWith('ray:')) {
+              finalProjectName = projectName.split('ray:')[1];
+            } else {
+              finalProjectName = projectName;
+            }
+
+            projects.push({
+              name: finalProjectName,
+              path: dirPath,
+              scripts: filteredScripts,
+            });
+
+            console.log(
+              `Found project: ${projectName} at ${dirPath} with ${rayScripts.length} ray scripts`
+            );
+          }
         }
       } catch (error) {
         console.error(`Error reading package.json at ${dirPath}:`, error);
@@ -108,12 +133,12 @@ async function scanDirectory(dirPath: string, depth: number): Promise<NodeProjec
     for (const entry of entries) {
       if (entry.isDirectory() && !IGNORED_DIRECTORIES.has(entry.name)) {
         const fullPath = join(dirPath, entry.name);
-        
+
         // Log para debug
         if (depth === 0) {
           console.log(`Scanning subdirectory: ${entry.name}`);
         }
-        
+
         try {
           const subProjects = await scanDirectory(fullPath, depth + 1);
           projects.push(...subProjects);
@@ -139,23 +164,30 @@ export function flattenProjectsToScripts(
   for (const project of projects) {
     // Filtrar apenas scripts válidos
     const validScripts = Object.entries(project.scripts).filter(
-      ([scriptName, scriptCommand]) => 
-        scriptName && 
-        scriptCommand && 
+      ([scriptName, scriptCommand]) =>
+        scriptName &&
+        scriptCommand &&
         typeof scriptCommand === 'string' &&
         scriptCommand.trim().length > 0
     );
 
     for (const [scriptName, scriptCommand] of validScripts) {
+      // Remover o prefixo "ray:" do nome do script para exibição
+      const displayName = scriptName.startsWith('ray:')
+        ? scriptName.substring(4) // Remove "ray:" (4 caracteres)
+        : scriptName;
+
       scripts.push({
         projectName: project.name,
-        scriptName,
+        scriptName: displayName, // Nome sem o prefixo ray:
         scriptCommand: scriptCommand as string,
         projectPath: project.path,
       });
     }
   }
 
-  console.log(`Flattened ${scripts.length} scripts from ${projects.length} projects`);
+  console.log(
+    `Flattened ${scripts.length} scripts from ${projects.length} projects`
+  );
   return scripts;
 }
