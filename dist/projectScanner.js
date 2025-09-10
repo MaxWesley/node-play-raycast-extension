@@ -76,16 +76,17 @@ async function scanDirectory(dirPath, depth) {
                 const packageJsonPath = (0, path_1.join)(dirPath, packageJsonEntry.name);
                 const packageJsonContent = await (0, promises_1.readFile)(packageJsonPath, 'utf-8');
                 const packageJson = JSON.parse(packageJsonContent);
-                if (packageJson.scripts && typeof packageJson.scripts === 'object') {
+                // Buscar scripts no objeto 'raycast' em vez de 'scripts'
+                if (packageJson.raycast && typeof packageJson.raycast === 'object') {
                     const projectName = packageJson.name ||
                         dirPath.split('/').pop() ||
                         'unnamed-project';
                     projects.push({
                         name: projectName,
                         path: dirPath,
-                        scripts: packageJson.scripts,
+                        scripts: packageJson.raycast,
                     });
-                    console.log(`Found project: ${projectName} at ${dirPath}`);
+                    console.log(`Found project: ${projectName} at ${dirPath} with ${Object.keys(packageJson.raycast).length} raycast scripts`);
                 }
             }
             catch (error) {

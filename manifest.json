@@ -15,6 +15,12 @@
       "mode": "view"
     },
     {
+      "name": "quickExecute",
+      "title": "Quick Execute",
+      "description": "Execute scripts quickly from raycast package.json",
+      "mode": "view"
+    },
+    {
       "name": "configure",
       "title": "Configure Node Play",
       "description": "Configure root directories for Node.js projects",

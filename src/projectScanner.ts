@@ -84,7 +84,8 @@ async function scanDirectory(dirPath: string, depth: number): Promise<NodeProjec
         const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
         const packageJson = JSON.parse(packageJsonContent);
 
-        if (packageJson.scripts && typeof packageJson.scripts === 'object') {
+        // Buscar scripts no objeto 'raycast' em vez de 'scripts'
+        if (packageJson.raycast && typeof packageJson.raycast === 'object') {
           const projectName =
             packageJson.name ||
             dirPath.split('/').pop() ||
@@ -93,10 +94,10 @@ async function scanDirectory(dirPath: string, depth: number): Promise<NodeProjec
           projects.push({
             name: projectName,
             path: dirPath,
-            scripts: packageJson.scripts,
+            scripts: packageJson.raycast,
           });
           
-          console.log(`Found project: ${projectName} at ${dirPath}`);
+          console.log(`Found project: ${projectName} at ${dirPath} with ${Object.keys(packageJson.raycast).length} raycast scripts`);
         }
       } catch (error) {
         console.error(`Error reading package.json at ${dirPath}:`, error);

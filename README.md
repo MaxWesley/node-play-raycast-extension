@@ -36,16 +36,42 @@ cd node-play-raycast-extension
 
 ## Uso
 
-### Configuração Inicial
+### 1. Configurar Scripts no package.json
+
+Adicione um objeto `raycast` no seu `package.json` com os scripts que você quer executar rapidamente:
+
+```json
+{
+  "name": "meu-projeto",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "jest"
+  },
+  "raycast": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "jest"
+  }
+}
+```
+
+### 2. Configuração Inicial
 
 1. Abra o Raycast e digite "Configure Node Play"
 2. Clique em "Adicionar Nova Pasta"
 3. Selecione as pastas raiz que contêm seus projetos Node.js
 4. A extensão irá automaticamente indexar todos os projetos
 
-### Executando Scripts
+### 3. Executando Scripts
 
-1. Abra o Raycast e digite "Node Play"
+**Opção 1 - Quick Execute (Recomendado):**
+1. Digite "Quick Execute" no Raycast
+2. Selecione o script desejado
+3. Execute diretamente
+
+**Opção 2 - Node Play:**
+1. Digite "Node Play" no Raycast
 2. Digite o nome do projeto ou script que deseja executar
 3. Selecione o script desejado da lista
 4. O script será executado no terminal
