@@ -92,8 +92,61 @@ function ConfigureCommand() {
             setIsLoading(false);
         }
     };
-    const addDirectory = () => {
-        push((0, jsx_runtime_1.jsx)(AddDirectoryForm, {}));
+    const addDirectory = async () => {
+        console.log('addDirectory - abrindo seletor de pastas');
+        try {
+            const { exec } = await Promise.resolve().then(() => __importStar(require('child_process')));
+            const script = `
+        tell application "System Events"
+          activate
+          set selectedFolder to choose folder with prompt "Selecione uma pasta raiz para projetos Node.js:"
+          return POSIX path of selectedFolder
+        end tell
+      `;
+            exec(`osascript -e '${script}'`, (error, stdout) => {
+                if (error) {
+                    console.error('AppleScript error:', error);
+                    // Se o usuário cancelou, não mostrar erro
+                    if (error.code === 1 && error.signal === null) {
+                        console.log('Usuário cancelou a seleção');
+                        return;
+                    }
+                    (0, api_1.showToast)({
+                        style: api_1.Toast.Style.Failure,
+                        title: 'Erro ao selecionar pasta',
+                        message: 'Verifique as permissões do Raycast ou tente novamente',
+                    });
+                    return;
+                }
+                const selectedPath = stdout.trim();
+                console.log('Selected path:', selectedPath);
+                if (selectedPath && !rootDirectories.includes(selectedPath)) {
+                    (0, config_1.addRootDirectory)(selectedPath).then(() => {
+                        setRootDirectories((prev) => [...prev, selectedPath]);
+                        (0, api_1.showToast)({
+                            style: api_1.Toast.Style.Success,
+                            title: 'Pasta adicionada',
+                            message: selectedPath,
+                        });
+                    });
+                }
+                else if (selectedPath && rootDirectories.includes(selectedPath)) {
+                    (0, api_1.showToast)({
+                        style: api_1.Toast.Style.Failure,
+                        title: 'Pasta já adicionada',
+                        message: 'Esta pasta já está na lista',
+                    });
+                }
+            });
+        }
+        catch (error) {
+            console.error('Error in addDirectory:', error);
+            (0, api_1.showToast)({
+                style: api_1.Toast.Style.Failure,
+                title: 'Erro ao adicionar pasta',
+                message: error instanceof Error ? error.message : 'Erro desconhecido',
+            });
+        }
     };
     const removeDirectory = async (path) => {
         try {
@@ -117,6 +170,6 @@ function ConfigureCommand() {
         const { exec } = await Promise.resolve().then(() => __importStar(require('child_process')));
         exec(`open "${path}"`);
     };
-    return ((0, jsx_runtime_1.jsxs)(api_1.List, { isLoading: isLoading, searchBarPlaceholder: "Configurar pastas raiz...", children: [(0, jsx_runtime_1.jsx)(api_1.List.Section, { title: "Pastas Raiz Configuradas", children: rootDirectories.map((path, index) => ((0, jsx_runtime_1.jsx)(api_1.List.Item, { title: path.split('/').pop() || path, subtitle: path, icon: api_1.Icon.Folder, actions: (0, jsx_runtime_1.jsxs)(api_1.ActionPanel, { children: [(0, jsx_runtime_1.jsx)(api_1.Action, { title: "Remover Pasta", icon: api_1.Icon.Trash, style: api_1.Action.Style.Destructive, onAction: () => removeDirectory(path) }), (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Abrir no Finder", icon: api_1.Icon.Finder, onAction: () => openInFinder(path) })] }) }, index))) }), (0, jsx_runtime_1.jsx)(api_1.List.Section, { title: "A\u00E7\u00F5es", children: (0, jsx_runtime_1.jsx)(api_1.List.Item, { title: "Adicionar Nova Pasta", subtitle: "Inserir caminho da pasta manualmente", icon: api_1.Icon.Plus, actions: (0, jsx_runtime_1.jsx)(api_1.ActionPanel, { children: (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Adicionar Pasta", icon: api_1.Icon.Plus, onAction: addDirectory }) }) }) }), rootDirectories.length === 0 && ((0, jsx_runtime_1.jsx)(api_1.List.EmptyView, { icon: api_1.Icon.Folder, title: "Nenhuma pasta configurada", description: "Adicione pastas raiz que contenham projetos Node.js", actions: (0, jsx_runtime_1.jsx)(api_1.ActionPanel, { children: (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Adicionar Primeira Pasta", icon: api_1.Icon.Plus, onAction: addDirectory }) }) }))] }));
+    return ((0, jsx_runtime_1.jsxs)(api_1.List, { isLoading: isLoading, searchBarPlaceholder: "Configurar pastas raiz...", children: [(0, jsx_runtime_1.jsx)(api_1.List.Section, { title: "Pastas Raiz Configuradas", children: rootDirectories.map((path, index) => ((0, jsx_runtime_1.jsx)(api_1.List.Item, { title: path.split('/').pop() || path, subtitle: path, icon: api_1.Icon.Folder, actions: (0, jsx_runtime_1.jsxs)(api_1.ActionPanel, { children: [(0, jsx_runtime_1.jsx)(api_1.Action, { title: "Remover Pasta", icon: api_1.Icon.Trash, style: api_1.Action.Style.Destructive, onAction: () => removeDirectory(path) }), (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Abrir no Finder", icon: api_1.Icon.Finder, onAction: () => openInFinder(path) })] }) }, index))) }), (0, jsx_runtime_1.jsx)(api_1.List.Section, { title: "A\u00E7\u00F5es", children: (0, jsx_runtime_1.jsx)(api_1.List.Item, { title: "Adicionar Nova Pasta", subtitle: "Selecionar pasta usando o seletor nativo do macOS", icon: api_1.Icon.Plus, actions: (0, jsx_runtime_1.jsx)(api_1.ActionPanel, { children: (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Selecionar Pasta", icon: api_1.Icon.Plus, onAction: addDirectory }) }) }) }), rootDirectories.length === 0 && ((0, jsx_runtime_1.jsx)(api_1.List.EmptyView, { icon: api_1.Icon.Folder, title: "Nenhuma pasta configurada", description: "Adicione pastas raiz que contenham projetos Node.js", actions: (0, jsx_runtime_1.jsx)(api_1.ActionPanel, { children: (0, jsx_runtime_1.jsx)(api_1.Action, { title: "Adicionar Primeira Pasta", icon: api_1.Icon.Plus, onAction: addDirectory }) }) }))] }));
 }
 //# sourceMappingURL=configure.js.map
