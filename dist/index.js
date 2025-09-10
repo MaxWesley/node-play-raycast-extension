@@ -74,19 +74,22 @@ function Command() {
     const executeScript = async (script) => {
         try {
             const { exec } = await Promise.resolve().then(() => __importStar(require('child_process')));
-            exec(`cd "${script.projectPath}" && npm run ${script.scriptName}`, (error) => {
+            // Abrir terminal e executar o script
+            const command = `osascript -e 'tell application "Terminal" to do script "cd \\"${script.projectPath}\\" && npm run ${script.scriptName}"'`;
+            exec(command, (error) => {
                 if (error) {
+                    console.error('Error opening terminal:', error);
                     (0, api_1.showToast)({
                         style: api_1.Toast.Style.Failure,
-                        title: 'Erro ao executar script',
+                        title: 'Erro ao abrir terminal',
                         message: error.message,
                     });
                     return;
                 }
                 (0, api_1.showToast)({
                     style: api_1.Toast.Style.Success,
-                    title: 'Script executado com sucesso',
-                    message: `${script.scriptName} em ${script.projectName}`,
+                    title: 'Terminal aberto',
+                    message: `Executando ${script.scriptName} em ${script.projectName}`,
                 });
             });
         }

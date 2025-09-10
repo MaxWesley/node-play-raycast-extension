@@ -54,25 +54,26 @@ export default function Command() {
     try {
       const { exec } = await import('child_process');
 
-      exec(
-        `cd "${script.projectPath}" && npm run ${script.scriptName}`,
-        (error) => {
-          if (error) {
-            showToast({
-              style: Toast.Style.Failure,
-              title: 'Erro ao executar script',
-              message: error.message,
-            });
-            return;
-          }
-
+      // Abrir terminal e executar o script
+      const command = `osascript -e 'tell application "Terminal" to do script "cd \\"${script.projectPath}\\" && npm run ${script.scriptName}"'`;
+      
+      exec(command, (error) => {
+        if (error) {
+          console.error('Error opening terminal:', error);
           showToast({
-            style: Toast.Style.Success,
-            title: 'Script executado com sucesso',
-            message: `${script.scriptName} em ${script.projectName}`,
+            style: Toast.Style.Failure,
+            title: 'Erro ao abrir terminal',
+            message: error.message,
           });
+          return;
         }
-      );
+
+        showToast({
+          style: Toast.Style.Success,
+          title: 'Terminal aberto',
+          message: `Executando ${script.scriptName} em ${script.projectName}`,
+        });
+      });
     } catch (error) {
       showToast({
         style: Toast.Style.Failure,
