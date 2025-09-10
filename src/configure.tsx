@@ -102,13 +102,13 @@ export default function ConfigureCommand() {
       exec(`osascript -e '${script}'`, (error, stdout) => {
         if (error) {
           console.error('AppleScript error:', error);
-          
+
           // Se o usuário cancelou, não mostrar erro
           if (error.code === 1 && error.signal === null) {
             console.log('Usuário cancelou a seleção');
             return;
           }
-          
+
           showToast({
             style: Toast.Style.Failure,
             title: 'Erro ao selecionar pasta',
@@ -119,7 +119,7 @@ export default function ConfigureCommand() {
 
         const selectedPath = stdout.trim();
         console.log('Selected path:', selectedPath);
-        
+
         if (selectedPath && !rootDirectories.includes(selectedPath)) {
           addRootDirectory(selectedPath).then(() => {
             setRootDirectories((prev) => [...prev, selectedPath]);

@@ -2,6 +2,49 @@ import { readFile, readdir } from 'fs/promises';
 import { join } from 'path';
 import { NodeProject, ProjectScript } from './types';
 
+// Pastas que devem ser ignoradas para economizar memória
+const IGNORED_DIRECTORIES = new Set([
+  'node_modules',
+  '.git',
+  '.vscode',
+  '.idea',
+  'dist',
+  'build',
+  'coverage',
+  '.nyc_output',
+  'logs',
+  'tmp',
+  'temp',
+  '.cache',
+  '.next',
+  '.nuxt',
+  'vendor',
+  'bower_components',
+  '.sass-cache',
+  '.parcel-cache',
+  '.DS_Store',
+  'Thumbs.db',
+  '.env',
+  '.env.local',
+  '.env.development.local',
+  '.env.test.local',
+  '.env.production.local',
+  'package-lock.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+  '.npm',
+  '.yarn',
+  '.pnpm',
+  'lib',
+  'libs',
+  'packages',
+  'apps',
+  'workspaces',
+]);
+
+// Limite de profundidade para evitar recursão infinita
+const MAX_DEPTH = 5;
+
 export async function scanForProjects(
   rootDirectories: string[]
 ): Promise<NodeProject[]> {
@@ -9,8 +52,10 @@ export async function scanForProjects(
 
   for (const rootDir of rootDirectories) {
     try {
-      const foundProjects = await scanDirectory(rootDir);
+      console.log(`Scanning directory: ${rootDir}`);
+      const foundProjects = await scanDirectory(rootDir, 0);
       projects.push(...foundProjects);
+      console.log(`Found ${foundProjects.length} projects in ${rootDir}`);
     } catch (error) {
       console.error(`Error scanning directory ${rootDir}:`, error);
     }
@@ -19,37 +64,64 @@ export async function scanForProjects(
   return projects;
 }
 
-async function scanDirectory(dirPath: string): Promise<NodeProject[]> {
+async function scanDirectory(dirPath: string, depth: number): Promise<NodeProject[]> {
+  // Limitar profundidade para evitar consumo excessivo de memória
+  if (depth > MAX_DEPTH) {
+    console.log(`Max depth reached for ${dirPath}`);
+    return [];
+  }
+
   const projects: NodeProject[] = [];
 
   try {
     const entries = await readdir(dirPath, { withFileTypes: true });
 
-    for (const entry of entries) {
-      const fullPath = join(dirPath, entry.name);
+    // Verificar se há package.json no diretório atual primeiro
+    const packageJsonEntry = entries.find(entry => entry.name === 'package.json');
+    if (packageJsonEntry) {
+      try {
+        const packageJsonPath = join(dirPath, packageJsonEntry.name);
+        const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
+        const packageJson = JSON.parse(packageJsonContent);
 
-      if (entry.isDirectory()) {
-        const subProjects = await scanDirectory(fullPath);
-        projects.push(...subProjects);
-      } else if (entry.name === 'package.json') {
-        try {
-          const packageJsonContent = await readFile(fullPath, 'utf-8');
-          const packageJson = JSON.parse(packageJsonContent);
-
-          if (packageJson.scripts && typeof packageJson.scripts === 'object') {
-            const projectName =
-              packageJson.name ||
-              entry.name.replace('package.json', '').trim() ||
-              'unnamed-project';
-            projects.push({
-              name: projectName,
-              path: dirPath,
-              scripts: packageJson.scripts,
-            });
-          }
-        } catch (error) {
-          console.error(`Error reading package.json at ${fullPath}:`, error);
+        if (packageJson.scripts && typeof packageJson.scripts === 'object') {
+          const projectName =
+            packageJson.name ||
+            dirPath.split('/').pop() ||
+            'unnamed-project';
+          
+          projects.push({
+            name: projectName,
+            path: dirPath,
+            scripts: packageJson.scripts,
+          });
+          
+          // Se encontrou um projeto, não precisa escanear subdiretórios
+          return projects;
         }
+      } catch (error) {
+        console.error(`Error reading package.json at ${dirPath}:`, error);
+      }
+    }
+
+    // Se não encontrou package.json, escanear subdiretórios (limitado)
+    for (const entry of entries) {
+      if (entry.isDirectory() && !IGNORED_DIRECTORIES.has(entry.name)) {
+        const fullPath = join(dirPath, entry.name);
+        
+        // Log para debug
+        if (depth === 0) {
+          console.log(`Scanning subdirectory: ${entry.name}`);
+        }
+        
+        try {
+          const subProjects = await scanDirectory(fullPath, depth + 1);
+          projects.push(...subProjects);
+        } catch (error) {
+          console.error(`Error scanning subdirectory ${fullPath}:`, error);
+        }
+      } else if (entry.isDirectory() && IGNORED_DIRECTORIES.has(entry.name)) {
+        console.log(`Ignoring directory: ${entry.name}`);
       }
     }
   } catch (error) {
@@ -65,15 +137,25 @@ export function flattenProjectsToScripts(
   const scripts: ProjectScript[] = [];
 
   for (const project of projects) {
-    for (const [scriptName, scriptCommand] of Object.entries(project.scripts)) {
+    // Filtrar apenas scripts válidos
+    const validScripts = Object.entries(project.scripts).filter(
+      ([scriptName, scriptCommand]) => 
+        scriptName && 
+        scriptCommand && 
+        typeof scriptCommand === 'string' &&
+        scriptCommand.trim().length > 0
+    );
+
+    for (const [scriptName, scriptCommand] of validScripts) {
       scripts.push({
         projectName: project.name,
         scriptName,
-        scriptCommand,
+        scriptCommand: scriptCommand as string,
         projectPath: project.path,
       });
     }
   }
 
+  console.log(`Flattened ${scripts.length} scripts from ${projects.length} projects`);
   return scripts;
 }
