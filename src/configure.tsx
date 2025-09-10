@@ -5,6 +5,7 @@ import {
   showToast,
   Toast,
   Icon,
+  showHUD,
 } from '@raycast/api';
 import { useEffect, useState } from 'react';
 import { getConfig, addRootDirectory, removeRootDirectory } from './config';
@@ -36,32 +37,41 @@ export default function ConfigureCommand() {
     try {
       const { exec } = await import('child_process');
 
-      exec(
-        'osascript -e \'tell app "System Events" to return POSIX path of (choose folder with prompt "Selecione uma pasta raiz para projetos Node.js:")\'',
-        (error, stdout) => {
-          if (error) {
-            showToast({
-              style: Toast.Style.Failure,
-              title: 'Erro ao selecionar pasta',
-              message: error.message,
-            });
-            return;
-          }
+      const script = `tell application "System Events" to return POSIX path of (choose folder with prompt "Selecione uma pasta raiz para projetos Node.js:")`;
 
-          const selectedPath = stdout.trim();
-          if (selectedPath && !rootDirectories.includes(selectedPath)) {
-            addRootDirectory(selectedPath).then(() => {
-              setRootDirectories((prev) => [...prev, selectedPath]);
-              showToast({
-                style: Toast.Style.Success,
-                title: 'Pasta adicionada',
-                message: selectedPath,
-              });
-            });
-          }
+      exec(`osascript -e '${script}'`, (error, stdout) => {
+        if (error) {
+          console.error('AppleScript error:', error);
+          showToast({
+            style: Toast.Style.Failure,
+            title: 'Erro ao selecionar pasta',
+            message: 'Verifique as permissões do Raycast ou tente novamente',
+          });
+          return;
         }
-      );
+
+        const selectedPath = stdout.trim();
+        console.log('Selected path:', selectedPath);
+        
+        if (selectedPath && !rootDirectories.includes(selectedPath)) {
+          addRootDirectory(selectedPath).then(() => {
+            setRootDirectories((prev) => [...prev, selectedPath]);
+            showToast({
+              style: Toast.Style.Success,
+              title: 'Pasta adicionada',
+              message: selectedPath,
+            });
+          });
+        } else if (selectedPath && rootDirectories.includes(selectedPath)) {
+          showToast({
+            style: Toast.Style.Failure,
+            title: 'Pasta já adicionada',
+            message: 'Esta pasta já está na lista',
+          });
+        }
+      });
     } catch (error) {
+      console.error('Error in addDirectory:', error);
       showToast({
         style: Toast.Style.Failure,
         title: 'Erro ao adicionar pasta',
@@ -132,9 +142,17 @@ export default function ConfigureCommand() {
           actions={
             <ActionPanel>
               <Action
-                title="Adicionar Pasta"
+                title="Selecionar Pasta"
                 icon={Icon.Plus}
                 onAction={addDirectory}
+              />
+              <Action
+                title="Abrir Pasta Padrão"
+                icon={Icon.Folder}
+                onAction={async () => {
+                  const { exec } = await import('child_process');
+                  exec('open ~/Documents');
+                }}
               />
             </ActionPanel>
           }

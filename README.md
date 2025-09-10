@@ -85,6 +85,18 @@ npm run dev
 - Raycast
 - macOS (para integração com Terminal e Finder)
 
+## Solução de Problemas
+
+### Botão "Adicionar Pasta" não funciona
+
+Se ao clicar em "Adicionar Pasta" nada acontece, verifique as permissões do Raycast:
+
+1. **Preferências do Sistema** > **Segurança e Privacidade** > **Privacidade**
+2. Selecione **Acesso Total ao Disco** e adicione o Raycast
+3. Selecione **Terminal** e adicione o Raycast
+
+Para mais detalhes, consulte o arquivo [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
 ## Licença
 
 MIT

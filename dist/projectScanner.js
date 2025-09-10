@@ -27,14 +27,14 @@ async function scanDirectory(dirPath) {
                 const subProjects = await scanDirectory(fullPath);
                 projects.push(...subProjects);
             }
-            else if (entry.name === "package.json") {
+            else if (entry.name === 'package.json') {
                 try {
-                    const packageJsonContent = await (0, promises_1.readFile)(fullPath, "utf-8");
+                    const packageJsonContent = await (0, promises_1.readFile)(fullPath, 'utf-8');
                     const packageJson = JSON.parse(packageJsonContent);
-                    if (packageJson.scripts && typeof packageJson.scripts === "object") {
+                    if (packageJson.scripts && typeof packageJson.scripts === 'object') {
                         const projectName = packageJson.name ||
-                            entry.name.replace("package.json", "").trim() ||
-                            "unnamed-project";
+                            entry.name.replace('package.json', '').trim() ||
+                            'unnamed-project';
                         projects.push({
                             name: projectName,
                             path: dirPath,

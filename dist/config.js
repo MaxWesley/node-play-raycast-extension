@@ -5,7 +5,7 @@ exports.saveConfig = saveConfig;
 exports.addRootDirectory = addRootDirectory;
 exports.removeRootDirectory = removeRootDirectory;
 const api_1 = require("@raycast/api");
-const CONFIG_KEY = "nodePlayConfig";
+const CONFIG_KEY = 'nodePlayConfig';
 async function getConfig() {
     try {
         const stored = await api_1.LocalStorage.getItem(CONFIG_KEY);
@@ -14,7 +14,7 @@ async function getConfig() {
         }
         return { rootDirectories: [] };
     }
-    catch (error) {
+    catch {
         return { rootDirectories: [] };
     }
 }
