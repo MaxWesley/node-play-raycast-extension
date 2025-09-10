@@ -96,15 +96,14 @@ async function scanDirectory(dirPath: string, depth: number): Promise<NodeProjec
             scripts: packageJson.scripts,
           });
           
-          // Se encontrou um projeto, não precisa escanear subdiretórios
-          return projects;
+          console.log(`Found project: ${projectName} at ${dirPath}`);
         }
       } catch (error) {
         console.error(`Error reading package.json at ${dirPath}:`, error);
       }
     }
 
-    // Se não encontrou package.json, escanear subdiretórios (limitado)
+    // Sempre escanear subdiretórios para encontrar todos os projetos (monorepo)
     for (const entry of entries) {
       if (entry.isDirectory() && !IGNORED_DIRECTORIES.has(entry.name)) {
         const fullPath = join(dirPath, entry.name);
